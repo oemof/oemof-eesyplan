@@ -1197,10 +1197,7 @@ def plot_project_costs_over_time(
         for component, group in investment_table.groupby("Component"):
             investment_by_component[component] = group
 
-    components = []
-    for component in annual_table["Component"].astype(str):
-        if component not in components:
-            components.append(component)
+    components = list(dict.fromkeys(annual_table["Component"].astype(str)))
     for component in investment_by_component:
         if component not in components:
             components.append(component)

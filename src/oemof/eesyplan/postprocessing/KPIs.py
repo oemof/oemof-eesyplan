@@ -984,8 +984,7 @@ def _investment_streams(node, capacity, es, project_duration):
         while year < project_duration:
             events.append((year, float(amount)))
             year += step
-        if events:
-            streams.append(events)
+        streams.append(events)
     return streams
 
 
@@ -1060,8 +1059,6 @@ def project_investment_table(results, es, project_duration=None):
         for year, cost_type, amount in _investment_cashflows(
             node, capacity, es, project_duration
         ):
-            if abs(amount) < 1e-9:
-                continue
             rows.append(
                 {
                     "Year": int(year),

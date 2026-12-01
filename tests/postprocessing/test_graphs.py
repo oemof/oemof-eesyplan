@@ -19,6 +19,7 @@ from oemof.eesyplan.datapackage import energy_system as es
 from oemof.eesyplan.postprocessing.graphs import capacities
 from oemof.eesyplan.postprocessing.graphs import capacities_graph
 from oemof.eesyplan.postprocessing.graphs import compare_annual_costs
+from oemof.eesyplan.postprocessing.graphs import compare_capacities
 from oemof.eesyplan.postprocessing.graphs import plot_annual_costs
 from oemof.eesyplan.postprocessing.graphs import plot_renewable_vs_nonrenewable
 from oemof.eesyplan.postprocessing.graphs import sankey
@@ -274,6 +275,44 @@ def test_sankey_2_keeps_absolute_losses_as_separate_node():
     assert not (links["source"] == links["target"]).any()
 
 
+class ImportedResultsWithoutGet:
+    def __init__(self, data):
+        self._data = data
+
+    def __getitem__(self, key):
+        return self._data[key]
+
+    def __contains__(self, key):
+        return key in self._data
+
+
+def test_compare_capacities_accepts_imported_results_without_get():
+    class Node:
+        def __init__(self, **attrs):
+            self.parent = None
+            for key, value in attrs.items():
+                setattr(self, key, value)
+
+    node = Node(
+        label="pv",
+        installed_capacity=5.0,
+        capex_spec=1.0,
+        opex_spec=0.0,
+    )
+    energy_system = SimpleNamespace(nodes=[node])
+
+    fig = compare_capacities(
+        {
+            "scenario": (
+                ImportedResultsWithoutGet({"invest": pd.DataFrame()}),
+                energy_system,
+            )
+        }
+    )
+
+    assert len(fig.data) == 3
+
+
 def test_sankey_2_accepts_imported_results_without_get():
     class Node:
         def __init__(self, label):
@@ -282,16 +321,6 @@ def test_sankey_2_accepts_imported_results_without_get():
             self.inputs = []
             self.outputs = []
 
-    class ImportedResults:
-        def __init__(self, data):
-            self._data = data
-
-        def __getitem__(self, key):
-            return self._data[key]
-
-        def __contains__(self, key):
-            return key in self._data
-
     bus = Node("BUS")
     source = Node("source")
     flows = pd.DataFrame(
@@ -299,12 +328,15 @@ def test_sankey_2_accepts_imported_results_without_get():
         columns=pd.MultiIndex.from_tuples([(source, bus)]),
     )
     energy_system = SimpleNamespace(nodes=[source, bus])
+    imported_results = ImportedResultsWithoutGet({"flow": flows})
 
-    _, links = sankey_2(ImportedResults({"flow": flows}), es=energy_system)
+    _, links = sankey_2(imported_results, es=energy_system)
+    _, links_without_es = sankey_2(imported_results)
 
     assert len(links) == 1
     assert links["source"].iloc[0] == "source"
     assert links["target"].iloc[0] == "BUS"
+    assert len(links_without_es) == 1
 
 
 def test_plot_annual_costs(monkeypatch):
