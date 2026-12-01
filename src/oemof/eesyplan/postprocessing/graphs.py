@@ -13,8 +13,10 @@ from oemof.eesyplan.postprocessing.KPIs import _column_parts
 from oemof.eesyplan.postprocessing.KPIs import _eesyplan_kpis
 from oemof.eesyplan.postprocessing.KPIs import _owner_map
 from oemof.eesyplan.postprocessing.KPIs import _owner_of_parts
+from oemof.eesyplan.postprocessing.KPIs import _project_duration
 from oemof.eesyplan.postprocessing.KPIs import _renewable_fraction
 from oemof.eesyplan.postprocessing.KPIs import clean_label
+from oemof.eesyplan.postprocessing.KPIs import project_investment_table
 from oemof.eesyplan.postprocessing.KPIs import yearly_project_costs
 from oemof.solph.components import Source
 
@@ -96,6 +98,14 @@ _COST_COLUMNS = [
 ]
 
 _COST_PATTERNS = ["", "x", "/"]
+
+_YEARLY_COST_TYPES = [
+    "Investment",
+    "Fix operational costs",
+    "Dispatch costs",
+]
+
+_YEARLY_COST_PATTERNS = ["", "x", "/"]
 
 
 def _format_number(value, decimals=1):
@@ -396,6 +406,19 @@ def sankey(
     return fig, links_df
 
 
+def _optional_result(results, key, default=None):
+    """Return ``results[key]`` or ``default`` if the key is missing.
+
+    Imported results (``ImportResults``) only implement ``__getitem__`` and
+    contain no ``get`` method, so the dict-style ``results.get`` cannot be
+    used on them.
+    """
+    try:
+        return results[key]
+    except (KeyError, TypeError):
+        return default
+
+
 def sankey_2(
     results,
     es: EnergySystem = None,
@@ -448,8 +471,11 @@ def sankey_2(
         component_type_map = {}
     else:
         flows = results["flow"]
-        component_type_map = results.get("component_type_mapping", {})
-        es = results.energy_system
+        component_type_map = _optional_result(
+            results, "component_type_mapping", {}
+        )
+        if es is None:
+            es = getattr(results, "energy_system", None)
 
     if not isinstance(flows.columns, pd.MultiIndex):
         raise TypeError("flows.columns must be a pandas MultiIndex.")
@@ -1004,7 +1030,9 @@ def compare_capacities(
                 if owner is None or owner in optimized_capacity or not value:
                     continue
                 optimized_capacity[owner] = float(value)
-        component_type_map = results.get("component_type_mapping", {})
+        component_type_map = _optional_result(
+            results, "component_type_mapping", {}
+        )
         for node in es.nodes:
             if getattr(node, "parent", None) is not None:
                 continue
@@ -1108,6 +1136,161 @@ def plot_annual_costs(
         margin={"b": 150},
     )
 
+    return fig
+
+
+def plot_project_costs_over_time(
+    results,
+    es,
+    project_duration=None,
+    unit="EUR",
+    title="Project costs over time",
+) -> go.Figure:
+    """Plot the nominal project costs of every year as a stacked bar chart.
+
+    The investment costs are not annualised here. They are taken from
+    :func:`oemof.eesyplan.postprocessing.KPIs.project_investment_table`
+    and show the actual cash flows: the investment in year 0, the
+    reinvestments and the residual value at the end of the project. The
+    fix operational costs and the dispatch costs are the yearly values of
+    :func:`oemof.eesyplan.postprocessing.KPIs.yearly_project_costs`.
+
+    Every component has its own colour. The cost types are told apart by
+    their fill pattern: the investment is solid, the fix operational
+    costs carry an ``x`` hatch and the dispatch costs a ``/`` hatch. The
+    investment values of a year are the net cash flow of that year
+    (investment plus reinvestment minus residual value), so a negative
+    investment segment is a residual-value credit.
+
+    Parameters
+    ----------
+    results : ImportResults
+        Imported results object.
+    es : EnergySystem
+        Energy system the results belong to.
+    project_duration : int, optional
+        Duration of the project in years.  Read from the ``economic_period``
+        of the project if not given.
+    unit : str, optional
+        Unit shown in the axis title and hover labels.  Defaults to "EUR".
+    title : str, optional
+        Figure title.  Defaults to "Project costs over time".
+
+    Returns
+    -------
+    plotly.graph_objects.Figure
+        Stacked bar chart with one column per year.
+    """
+    project_duration = _project_duration(es, project_duration)
+    years = list(range(project_duration + 1))
+    operating_years = list(range(1, project_duration + 1))
+
+    yearly_project_costs(results, es)
+    annual_table = _eesyplan_kpis(results)["yearly_project_costs"]
+    annual_table = annual_table[annual_table["Component"] != "total"].copy()
+
+    project_investment_table(results, es, project_duration=project_duration)
+    investment_table = _eesyplan_kpis(results)["project_investment_table"]
+
+    investment_by_component = {}
+    if not investment_table.empty:
+        for component, group in investment_table.groupby("Component"):
+            investment_by_component[component] = group
+
+    components = []
+    for component in annual_table["Component"].astype(str):
+        if component not in components:
+            components.append(component)
+    for component in investment_by_component:
+        if component not in components:
+            components.append(component)
+
+    component_colors = {
+        component: qualitative.Plotly[index % len(qualitative.Plotly)]
+        for index, component in enumerate(components)
+    }
+
+    fig = go.Figure()
+    for component in components:
+        investment_values = [0.0] * len(years)
+        component_investments = investment_by_component.get(component)
+        if component_investments is not None:
+            for _, row in component_investments.iterrows():
+                year = int(row["Year"])
+                if 0 <= year <= project_duration:
+                    investment_values[year] += float(row["Cash flow"])
+
+        annual_row = annual_table[annual_table["Component"] == component]
+        if annual_row.empty:
+            fix_cost = 0.0
+            dispatch_cost = 0.0
+        else:
+            fix_cost = float(annual_row["Fix operational costs"].iloc[0])
+            dispatch_cost = float(annual_row["Dispatch costs"].iloc[0])
+
+        values = {
+            "Investment": investment_values,
+            "Fix operational costs": [
+                fix_cost if year in operating_years else 0.0 for year in years
+            ],
+            "Dispatch costs": [
+                dispatch_cost if year in operating_years else 0.0
+                for year in years
+            ],
+        }
+        if not any(any(value_list) for value_list in values.values()):
+            continue
+
+        color = component_colors[component]
+        for index, (cost_type, pattern) in enumerate(
+            zip(_YEARLY_COST_TYPES, _YEARLY_COST_PATTERNS, strict=True)
+        ):
+            cost_values = values[cost_type]
+            fig.add_bar(
+                x=years,
+                y=cost_values,
+                name=component,
+                legendgroup=component,
+                showlegend=index == 0,
+                marker={
+                    **_cost_type_marker(color, pattern),
+                    "line": {"color": color, "width": 1.5},
+                },
+                customdata=[
+                    [component, cost_type, _format_number(value, 0)]
+                    for value in cost_values
+                ],
+                hovertemplate=(
+                    f"<b>%{{customdata[0]}}</b><br>"
+                    "Year: %{x}<br>"
+                    "%{customdata[1]}: %{customdata[2]}"
+                    f" {unit}<extra></extra>"
+                ),
+            )
+
+    # Additional legend entries that spell out the cost type patterns
+    for cost_type, pattern in zip(
+        _YEARLY_COST_TYPES, _YEARLY_COST_PATTERNS, strict=True
+    ):
+        fig.add_bar(
+            x=[None],
+            y=[None],
+            name=cost_type,
+            legendgroup=f"cost_type_{cost_type}",
+            showlegend=True,
+            marker=_cost_type_marker("#808080", pattern),
+            hoverinfo="skip",
+        )
+
+    fig.update_layout(
+        barmode="relative",
+        title=title,
+        xaxis_title="Year",
+        yaxis_title=f"Costs [{unit}]",
+        legend_title="Component",
+        margin={"b": 150},
+    )
+    fig.update_xaxes(dtick=1)
     return fig
 
 
@@ -1271,7 +1454,9 @@ def compare_annual_costs(
 
         owners = _owner_map(es)
 
-        component_type_map = results.get("component_type_mapping", {})
+        component_type_map = _optional_result(
+            results, "component_type_mapping", {}
+        )
         for _, row in table.iterrows():
             node = owners.get(row["Component"])
             node_type = component_type_map.get(str(node.label), "other")

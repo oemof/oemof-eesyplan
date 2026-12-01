@@ -26,6 +26,7 @@ from oemof.eesyplan.postprocessing.KPIs import calculate_all_kpis
 from oemof.eesyplan.postprocessing.KPIs import compare_KPIs
 from oemof.eesyplan.postprocessing.KPIs import format_KPIs
 from oemof.eesyplan.postprocessing.KPIs import normalize_imported_results
+from oemof.eesyplan.postprocessing.KPIs import project_investment_table
 from oemof.eesyplan.postprocessing.print_results import print_results
 from oemof.solph import EnergySystem
 from oemof.solph import Model
@@ -103,9 +104,9 @@ def create_energysystem():
             capex_spec=1100,
             opex_spec=10,
             variable_costs=-0.01,
-            lifetime=20,
+            lifetime=5,
             installed_capacity=300000,
-            age_installed=15,
+            age_installed=3,
         )
     )
 
@@ -119,7 +120,7 @@ def create_energysystem():
             opex_spec=10,
             variable_costs=0.001,
             lifetime=15,
-            installed_capacity=2,
+            installed_capacity=200,
             age_installed=10,
         )
     )
@@ -153,10 +154,10 @@ def create_energysystem():
             efficiency_electricity_chp=0.3,
             efficiency_heat_chp=0.5,
             project_data=project,
-            capex_spec=600,
-            opex_spec=0,
+            capex_spec=0,
+            opex_spec=60,
             variable_costs=0.01,
-            lifetime=20,
+            lifetime=1,
         )
     )
 
@@ -266,3 +267,8 @@ if __name__ == "__main__":
     fig.show()
     fig = graphs.plot_annual_costs(imported_results, es)
     fig.show()
+    fig = graphs.plot_project_costs_over_time(imported_results, es)
+    fig.show()
+    project_investment_table(imported_results, es)
+    print(imported_results["eesyplan"]["project_investment_table"])
+    print(imported_results["eesyplan"]["project_investment_reconciliation"])

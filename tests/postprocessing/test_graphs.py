@@ -274,6 +274,39 @@ def test_sankey_2_keeps_absolute_losses_as_separate_node():
     assert not (links["source"] == links["target"]).any()
 
 
+def test_sankey_2_accepts_imported_results_without_get():
+    class Node:
+        def __init__(self, label):
+            self.label = label
+            self.parent = None
+            self.inputs = []
+            self.outputs = []
+
+    class ImportedResults:
+        def __init__(self, data):
+            self._data = data
+
+        def __getitem__(self, key):
+            return self._data[key]
+
+        def __contains__(self, key):
+            return key in self._data
+
+    bus = Node("BUS")
+    source = Node("source")
+    flows = pd.DataFrame(
+        [[1.0]],
+        columns=pd.MultiIndex.from_tuples([(source, bus)]),
+    )
+    energy_system = SimpleNamespace(nodes=[source, bus])
+
+    _, links = sankey_2(ImportedResults({"flow": flows}), es=energy_system)
+
+    assert len(links) == 1
+    assert links["source"].iloc[0] == "source"
+    assert links["target"].iloc[0] == "BUS"
+
+
 def test_plot_annual_costs(monkeypatch):
     table = pd.DataFrame(
         {

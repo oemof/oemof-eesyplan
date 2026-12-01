@@ -15,6 +15,7 @@ from oemof.eesyplan.postprocessing import graphs
 from oemof.eesyplan.postprocessing.KPIs import calculate_all_kpis
 from oemof.eesyplan.postprocessing.KPIs import demand_labels
 from oemof.eesyplan.postprocessing.KPIs import normalize_imported_results
+from oemof.eesyplan.postprocessing.KPIs import project_investment_table
 from oemof.eesyplan.postprocessing.KPIs import result_keys
 from oemof.eesyplan.postprocessing.print_results import print_results
 from oemof.tools.debugging import ExperimentalFeatureWarning
@@ -52,7 +53,10 @@ if __name__ == "__main__":
     parser.add_argument("-f", "--filename", default=None, type=str)
     parser.add_argument("-p", "--plot", default="graph", type=str)
 
-    scenario_path = Path(__file__).parent / "scenario_Erd-Wärmepumpe_und_BHKW"
+    scenario_path = (
+        Path(__file__).parent
+        / "scenario_4._Erwärmesonde_+_Wärmepumpe_+_PV_(Süd)"
+    )
     results_path = scenario_path / "datapackage_solved"
     if (results_path / "datapackage.json").exists():
         es = create_energy_system_from_dp(
@@ -75,7 +79,7 @@ if __name__ == "__main__":
 
     # --- 2. the existing checks ----------------------------------------------
     print(balance.nodes_io(imported_results["flow"]))
-    fig, df = graphs.sankey_2(imported_results, es, collapse_fascades=True)
+    fig, df = graphs.sankey_2(imported_results, collapse_fascades=True)
     fig.show()
     fig = graphs.plot_timeseries(imported_results, es)
     fig.show()
@@ -86,6 +90,8 @@ if __name__ == "__main__":
     fig = graphs.capacities(imported_results, es)
     fig.show()
     fig = graphs.plot_annual_costs(imported_results, es)
+    fig.show()
+    fig = graphs.plot_project_costs_over_time(imported_results, es)
     fig.show()
 
     # --- 3. access individual results and KPIs -------------------------------
@@ -112,6 +118,9 @@ if __name__ == "__main__":
     # The cost tables are already printed by print_results:
     #   imported_results["eesyplan"]["yearly_project_costs"]
     #   imported_results["eesyplan"]["project_cost_table"]
+    project_investment_table(imported_results, es)
+    print(imported_results["eesyplan"]["project_investment_table"])
+    print(imported_results["eesyplan"]["project_investment_reconciliation"])
 
     # --- 4. one-line access examples -----------------------------------------
     # one edge as a time series:

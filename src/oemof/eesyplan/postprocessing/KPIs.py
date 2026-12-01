@@ -33,6 +33,10 @@ def calculate_all_kpis(results, es, project_duration=None):
     renewable_share(results, es)
     yearly_project_costs(results, es)
     project_cost_table(results, es, project_duration=project_duration)
+    project_investment_table(results, es, project_duration=project_duration)
+    reconcile_project_investments(
+        results, es, project_duration=project_duration
+    )
 
 
 def compare_KPIs(datasets, es=None, name="Scenario") -> pd.DataFrame:
@@ -929,6 +933,268 @@ def project_cost_table(results, es, project_duration=None):
             ],
         ),
     )
+
+
+def _project_of(node, es):
+    """Project data of a component, falling back to the energy system."""
+    return (
+        getattr(node, "project_data", None)
+        or getattr(node, "_project_data", None)
+        or getattr(es, "project_data", None)
+    )
+
+
+def _investment_streams(node, capacity, es, project_duration):
+    """Actual investment cash flows of one component.
+
+    Returns a list of streams. Every stream is a list of ``(year, amount)``
+    purchase events (the first investment and its reinvestments). The
+    amounts already include the project tax. ``year_of_investment`` is 0
+    for new components and ``lifetime - age_installed`` for existing ones,
+    because an existing component was bought before the project started.
+    """
+    project = _project_of(node, es)
+    tax = float(getattr(project, "tax", 0.0) or 0.0)
+    lifetime = getattr(node, "lifetime", None)
+    if not lifetime:
+        lifetime = project_duration
+    lifetime = float(lifetime)
+    if lifetime <= 0:
+        return []
+
+    age_installed = getattr(node, "age_installed", 0) or 0
+    installed = getattr(node, "installed_capacity", None)
+    is_installed = bool(installed) and node not in capacity
+    first_year = max(0, round(lifetime - age_installed)) if is_installed else 0
+
+    cap = _effective_capacity(node, capacity)
+    capex_spec = getattr(node, "capex_spec", None)
+    investment_fix_cost = getattr(node, "investment_fix_cost", None)
+
+    streams = []
+    for amount in (
+        (capex_spec or 0.0) * cap * (1 + tax),
+        (investment_fix_cost or 0.0) * (1 + tax),
+    ):
+        if abs(amount) < 1e-9 or first_year >= project_duration:
+            continue
+        events = []
+        step = max(1, round(lifetime))
+        year = first_year
+        while year < project_duration:
+            events.append((year, float(amount)))
+            year += step
+        if events:
+            streams.append(events)
+    return streams
+
+
+def _investment_cashflows(node, capacity, es, project_duration):
+    """Investment, reinvestment and residual cash flows of a component.
+
+    The residual value is the linear book value at the end of the project:
+    a purchase that is not fully depreciated at ``project_duration`` is
+    credited with ``amount * remaining_lifetime / lifetime``. The residual
+    is stored as a negative cash flow because it is a credit.
+    """
+    lifetime = getattr(node, "lifetime", None) or project_duration
+    lifetime = float(lifetime)
+    rows = []
+    for events in _investment_streams(node, capacity, es, project_duration):
+        for year, amount in events:
+            cost_type = "Investment" if year == 0 else "Reinvestment"
+            rows.append((year, cost_type, amount))
+
+        last_year, last_amount = events[-1]
+        elapsed = project_duration - last_year
+        if lifetime > 0 and 0 <= elapsed < lifetime:
+            remaining = lifetime - elapsed
+            rows.append(
+                (
+                    project_duration,
+                    "Residual value",
+                    -last_amount * remaining / lifetime,
+                )
+            )
+    return rows
+
+
+def project_investment_table(results, es, project_duration=None):
+    """Investment cash flows per component and year.
+
+    Unlike :func:`project_cost_table` this table does not annualise the
+    investment cost. It shows when the money is actually spent:
+
+    Investment      the one-time purchase of a new component in year 0
+    Reinvestment    the purchase of a replacement asset whenever the
+                    lifetime of the component has passed within the project
+    Residual value  the linear book value of the last asset at the end of
+                    the project (a negative cash flow, i.e. a credit)
+
+    Existing components (``installed_capacity``) were bought before the
+    project started. Their first purchase inside the project is the
+    replacement at ``lifetime - age_installed``, so they have no
+    ``Investment`` row in year 0.
+
+    All amounts are nominal (not discounted) and already include the
+    project tax. The table is stored in
+    ``results["eesyplan"]["project_investment_table"]`` with the columns
+    ``Year``, ``Component``, ``Cost type`` and ``Cash flow``.
+
+    Use :func:`reconcile_project_investments` to compare the nominal cash
+    flows with the annualised investment costs.
+    """
+    project_duration = _project_duration(es, project_duration)
+    (
+        components,
+        capacity,
+        _investment_cost,
+        _variable,
+        _fix_investment_ann,
+        _fix_annual,
+    ) = _component_cost_data(results, es)
+
+    rows = []
+    for node in components:
+        label = _norm_label(node.label)
+        for year, cost_type, amount in _investment_cashflows(
+            node, capacity, es, project_duration
+        ):
+            if abs(amount) < 1e-9:
+                continue
+            rows.append(
+                {
+                    "Year": int(year),
+                    "Component": label,
+                    "Cost type": cost_type,
+                    "Cash flow": float(amount),
+                }
+            )
+
+    columns = ["Year", "Component", "Cost type", "Cash flow"]
+    table = pd.DataFrame(rows, columns=columns)
+    if not table.empty:
+        cost_type_order = {
+            "Investment": 0,
+            "Reinvestment": 1,
+            "Residual value": 2,
+        }
+        table["_order"] = table["Cost type"].map(cost_type_order)
+        table = (
+            table.sort_values(["Component", "Year", "_order"])
+            .drop(columns="_order")
+            .reset_index(drop=True)
+        )
+    _store_result(results, "project_investment_table", table)
+
+
+def reconcile_project_investments(results, es, project_duration=None):
+    """Compare investment cash flows with the annualised investment cost.
+
+    The nominal cash flows of :func:`project_investment_table` are not
+    directly comparable with the annuity, because the annuity already
+    contains the discounting. Both sides are therefore discounted to year
+    0 before they are compared:
+
+    present value of the cash flows
+        ``sum(cash_flow / (1 + discount_factor) ** year)``
+    present value of the annuity
+        ``sum(annuity / (1 + discount_factor) ** year)`` for years
+        ``1 .. project_duration`` (annuities are paid at the end of a year)
+
+    The nominal comparison (``annuity * project_duration``) is reported as
+    well, but it only matches when the discount factor is zero. With a
+    discount factor greater than zero the present values are the meaningful
+    check. The residual value uses the linear book value, so the present
+    values can differ slightly from the annuity when an asset is only
+    partially depreciated at the end of the project.
+
+    The result is stored in
+    ``results["eesyplan"]["project_investment_reconciliation"]``.
+    """
+    project_duration = _project_duration(es, project_duration)
+    kpis = _eesyplan_kpis(results)
+    if "project_investment_table" not in kpis:
+        project_investment_table(
+            results, es, project_duration=project_duration
+        )
+    table = kpis["project_investment_table"]
+
+    (
+        components,
+        capacity,
+        investment_cost,
+        _variable,
+        fix_investment_ann,
+        fix_annual,
+    ) = _component_cost_data(results, es)
+
+    rows = []
+    for node in components:
+        capex_ann, _opex = _component_costs(
+            node,
+            capacity,
+            investment_cost,
+            fix_investment_ann,
+            fix_annual,
+        )
+        label = _norm_label(node.label)
+        component_rows = table[table["Component"] == label]
+
+        nominal = float(component_rows["Cash flow"].sum())
+        annuity_total = float(capex_ann) * project_duration
+
+        project = _project_of(node, es)
+        discount = float(getattr(project, "discount_factor", 0.0) or 0.0)
+        present_cashflow = float(
+            sum(
+                row["Cash flow"] / (1 + discount) ** row["Year"]
+                for _, row in component_rows.iterrows()
+            )
+        )
+        present_annuity = float(
+            sum(
+                capex_ann / (1 + discount) ** year
+                for year in range(1, project_duration + 1)
+            )
+        )
+
+        if (
+            abs(nominal) < 1e-9
+            and abs(annuity_total) < 1e-9
+            and abs(present_cashflow) < 1e-9
+            and abs(present_annuity) < 1e-9
+        ):
+            continue
+
+        rows.append(
+            {
+                "Component": label,
+                "Nominal cash flow": nominal,
+                "Annuity x duration": annuity_total,
+                "Nominal difference": nominal - annuity_total,
+                "PV cash flow": present_cashflow,
+                "PV annuity": present_annuity,
+                "PV difference": present_cashflow - present_annuity,
+            }
+        )
+
+    value_columns = [
+        "Nominal cash flow",
+        "Annuity x duration",
+        "Nominal difference",
+        "PV cash flow",
+        "PV annuity",
+        "PV difference",
+    ]
+    reconciliation = pd.DataFrame(rows, columns=["Component", *value_columns])
+    if not reconciliation.empty:
+        total = reconciliation[value_columns].sum()
+        total_row = pd.DataFrame([{"Component": "total", **total.to_dict()}])
+        reconciliation = pd.concat(
+            [reconciliation, total_row], ignore_index=True
+        )
+    _store_result(results, "project_investment_reconciliation", reconciliation)
 
 
 def _numeric_variable_costs(costs):
