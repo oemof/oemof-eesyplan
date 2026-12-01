@@ -22,10 +22,10 @@ from oemof.eesyplan import export_results
 from oemof.eesyplan import import_results
 from oemof.eesyplan.core.model import optimise
 from oemof.eesyplan.postprocessing import graphs
-from oemof.eesyplan.postprocessing.KPIs import calculate_all_kpis
-from oemof.eesyplan.postprocessing.KPIs import compare_KPIs
-from oemof.eesyplan.postprocessing.KPIs import format_KPIs
-from oemof.eesyplan.postprocessing.KPIs import normalize_imported_results
+from oemof.eesyplan.postprocessing.kpIs import calculate_all_kpis
+from oemof.eesyplan.postprocessing.kpIs import compare_KPIs
+from oemof.eesyplan.postprocessing.kpIs import format_KPIs
+from oemof.eesyplan.postprocessing.kpIs import normalize_imported_results
 from oemof.eesyplan.postprocessing.print_results import print_results
 from oemof.solph import EnergySystem
 from oemof.solph import Model

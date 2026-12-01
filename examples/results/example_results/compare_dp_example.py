@@ -10,9 +10,9 @@ from oemof.eesyplan.datapackage.energy_system import (
     solve_energy_system_from_dp,
 )
 from oemof.eesyplan.postprocessing import graphs
-from oemof.eesyplan.postprocessing.KPIs import compare_KPIs
-from oemof.eesyplan.postprocessing.KPIs import format_KPIs
-from oemof.eesyplan.postprocessing.KPIs import normalize_imported_results
+from oemof.eesyplan.postprocessing.kpIs import compare_KPIs
+from oemof.eesyplan.postprocessing.kpIs import format_KPIs
+from oemof.eesyplan.postprocessing.kpIs import normalize_imported_results
 from oemof.tools.debugging import ExperimentalFeatureWarning
 
 warnings.filterwarnings("ignore", category=ExperimentalFeatureWarning)
