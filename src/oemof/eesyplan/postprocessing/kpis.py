@@ -176,7 +176,7 @@ def clean_label(part):
       - stringified tuples ...... "('feedin_converter', 'Stromversorger')"
       - oemof reprs ............. "<...HeatPump: 'Luft-Wärmepumpe'>"
       - CarrierBus reprs ........ "<CarrierBus 'Wärme_bus', carrier='Heat',...>"
-    
+
     """
     text = str(part)
     text = re.sub(r"carrier='[^']*'", "", text)

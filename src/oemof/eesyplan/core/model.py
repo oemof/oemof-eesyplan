@@ -109,7 +109,7 @@ def filter_subnodes(data, *, delete_edges=True, replace_subnodes=True):
 
     for key in data.keys():
         obj = data.get(key, None)
-        if obj is None:
+        if obj is None or obj.size == 0:
             continue
 
         if not isinstance(obj, (pd.DataFrame | pd.Series)):
@@ -171,7 +171,13 @@ def _replace_subnodes(labels):
             names=name,
         )
     else:
-        labels = [_parent_or_self(value) for value in labels]
+        if isinstance(labels[0], tuple):
+            labels = [
+                tuple(_parent_or_self(value) for value in label)
+                for label in labels
+            ]
+        else:
+            labels = [_parent_or_self(value) for value in labels]
         labels = pd.Index(
             labels,
             name=name,
