@@ -3,6 +3,7 @@ import logging
 import pandas as pd
 
 from oemof.eesyplan.datapackage.results import EesyResults
+from oemof.solph import Bus
 from oemof.solph import EnergySystem as SolphES
 from oemof.solph import Model
 from oemof.solph import Results as SolphResults
@@ -130,6 +131,8 @@ def filter_subnodes(data, *, delete_edges=True, replace_subnodes=True):
 def _parent_or_self(value):
     """Return the parent node if one exists."""
     parent = getattr(value, "parent", None)
+    if isinstance(parent, Bus):
+        parent = None
     return value if parent is None else parent
 
 

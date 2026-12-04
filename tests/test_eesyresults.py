@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -13,7 +14,6 @@ from oemof.eesyplan import PvPlant
 from oemof.eesyplan import export_results
 from oemof.eesyplan import import_results
 from oemof.eesyplan import optimise
-
 from oemof.eesyplan.datapackage.results import EesyResults
 
 
@@ -127,3 +127,5 @@ def test_result_package_matches_direct_results(tmp_path: Path):
 
     with pytest.raises(KeyError):
         direct["missing_key"]
+
+    shutil.rmtree(package_path)

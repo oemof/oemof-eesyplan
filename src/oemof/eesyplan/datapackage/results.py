@@ -8,7 +8,6 @@ from typing import Any
 from zipfile import ZIP_DEFLATED
 from zipfile import ZipFile
 
-import numpy as np
 import pandas as pd
 from datapackage import Package
 
@@ -74,32 +73,6 @@ def export_results(results, path, component_type_mapping=None, zip=False):
                 "mapped to their type",
             }
         )
-
-        # Calculate variable costs for each flow.
-        df_opex = pd.DataFrame(index=results._model.es.timeindex[:-1])
-
-        try:
-            flow_values = results["flow"]
-        except KeyError:
-            return pd.DataFrame()
-
-        for i, o in flow_values.columns:
-            variable_costs = results._model.flows[i, o].variable_costs
-
-            if isinstance(variable_costs, np.ndarray):
-                df_opex[(i, o)] = flow_values[(i, o)] * variable_costs
-            else:
-                df_opex[(i, o)] = variable_costs * flow_values[(i, o)]
-
-        df_opex = df_opex.reset_index(drop=True)
-        df_opex.index.name = "index"
-        df_opex.columns = pd.MultiIndex.from_tuples(
-            df_opex.columns, names=["from", "to"]
-        )
-
-        res = package.get_resource("variable_costs")
-        out_csv = path / res.descriptor["path"]
-        df_opex.to_csv(out_csv)
 
         package.save(path / "datapackage.json")
 

@@ -19,7 +19,6 @@ from oemof.eesyplan.postprocessing.balance import nodes_io
 from oemof.eesyplan.postprocessing.graphs import sankey
 from oemof.tools.logger import define_logging
 
-
 DATA_PATH = Path("data")
 
 DATA_FILES = {
