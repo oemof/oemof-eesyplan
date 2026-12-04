@@ -6,13 +6,13 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from datapackage import Package
+
 from oemof.datapackage import datapackage  # noqa
 from oemof.datapackage.resultpackage import read
 from oemof.datapackage.resultpackage import write
 
 # Keys that are skipped during the import, as in write.py
 _SKIP_KEYS = {"Solver", "Problem", "Solution"}
-
 
 
 def export_results(results, path, component_type_mapping=None, zip=False):
@@ -150,7 +150,6 @@ class EesyResults(read.ImportResults):
         self.solver = None
         self._data: dict[str, Any] = {}
         self._timeindex: pd.Index | None = None
-
 
     @classmethod
     def from_solph_results(
