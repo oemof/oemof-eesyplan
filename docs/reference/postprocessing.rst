@@ -35,7 +35,7 @@ project and component costs.
 
 .. dropdown:: KPIs (LCOE, Costs & Shares)
 
-    .. automodule:: oemof.eesyplan.postprocessing.KPIs
+    .. automodule:: oemof.eesyplan.postprocessing.kpis
         :members:
         :undoc-members:
         :show-inheritance:

@@ -22,10 +22,10 @@ from oemof.eesyplan import export_results
 from oemof.eesyplan import import_results
 from oemof.eesyplan.core.model import optimise
 from oemof.eesyplan.postprocessing import graphs
-from oemof.eesyplan.postprocessing.kpIs import calculate_all_kpis
-from oemof.eesyplan.postprocessing.kpIs import compare_KPIs
-from oemof.eesyplan.postprocessing.kpIs import format_KPIs
-from oemof.eesyplan.postprocessing.kpIs import normalize_imported_results
+from oemof.eesyplan.postprocessing.kpis import calculate_all_kpis
+from oemof.eesyplan.postprocessing.kpis import compare_kpis
+from oemof.eesyplan.postprocessing.kpis import format_kpis
+from oemof.eesyplan.postprocessing.kpis import normalize_imported_results
 from oemof.eesyplan.postprocessing.print_results import print_results
 from oemof.solph import EnergySystem
 from oemof.solph import Model
@@ -251,7 +251,7 @@ if __name__ == "__main__":
 
     # --- 1. show how the whole object is built -------------------------------
     print_results(imported_results)
-    print(format_KPIs(compare_KPIs(imported_results, es)))
+    print(format_kpis(compare_kpis(imported_results, es)))
 
     # --- 2. the existing checks ----------------------------------------------
     fig, df = graphs.sankey_2(imported_results, es)

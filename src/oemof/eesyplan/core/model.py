@@ -1,5 +1,9 @@
 import logging
 
+import pandas as pd
+
+from oemof.eesyplan.datapackage.results import EesyResults
+from oemof.solph import Bus
 from oemof.solph import EnergySystem as SolphES
 from oemof.solph import Model
 from oemof.solph import Results as SolphResults
@@ -91,4 +95,99 @@ def optimise(energy_system, solver="cbc", debug=False):
     else:
         skwargs = {}
 
-    return optimization_model.solve(solver=solver, solve_kwargs=skwargs)
+    results = optimization_model.solve(solver=solver, solve_kwargs=skwargs)
+    results = EesyResults.from_solph_results(results)
+    results = filter_subnodes(results)
+    return results
+
+
+def filter_subnodes(data, *, delete_edges=True, replace_subnodes=True):
+    """Process DataFrames and Series without modifying the originals."""
+    if replace_subnodes and not delete_edges:
+        raise ValueError(
+            "Subnodes cannot be replaced without deleting edges first."
+        )
+
+    for key in data.keys():
+        obj = data.get(key, None)
+        if obj is None or obj.size == 0:
+            continue
+
+        if not isinstance(obj, (pd.DataFrame | pd.Series)):
+            continue
+
+        if delete_edges:
+            obj = _filter_edges(obj, axis=0)
+            if isinstance(obj, pd.DataFrame):
+                obj = _filter_edges(obj, axis=1)
+
+        if replace_subnodes:
+            print(obj.index)
+            data[key].columns = _replace_subnodes(data[key].columns)
+
+    return data
+
+
+def _parent_or_self(value):
+    """Return the parent node if one exists."""
+    parent = getattr(value, "parent", None)
+    if isinstance(parent, Bus):
+        parent = None
+    return value if parent is None else parent
+
+
+def _is_subnode(value):
+    return getattr(value, "parent", None) is not None
+
+
+def _filter_edges(obj, axis):
+    """Remove edges whose endpoints are both subnodes."""
+    labels = obj.index if axis == 0 else obj.columns
+
+    if not isinstance(labels, pd.MultiIndex):
+        return obj
+
+    from_nodes = labels.get_level_values(0)
+    to_nodes = labels.get_level_values(1)
+    keep = [
+        not (_is_subnode(start) and _is_subnode(end))
+        for start, end in zip(from_nodes, to_nodes, strict=False)
+    ]
+
+    if axis == 0:
+        return obj.iloc[keep]
+
+    return obj.iloc[:, keep]
+
+
+def _replace_subnodes(labels):
+    """Replace subnodes and reject newly merged labels."""
+    n = len(labels.unique())
+    name = labels.name
+    if isinstance(labels, pd.MultiIndex):
+        labels = [
+            tuple(_parent_or_self(value) for value in label)
+            for label in labels
+        ]
+        labels = pd.MultiIndex.from_tuples(
+            labels,
+            names=name,
+        )
+    else:
+        if isinstance(labels[0], tuple):
+            labels = [
+                tuple(_parent_or_self(value) for value in label)
+                for label in labels
+            ]
+        else:
+            labels = [_parent_or_self(value) for value in labels]
+        labels = pd.Index(
+            labels,
+            name=name,
+            tupleize_cols=False,
+        )
+
+    if n > len(set(labels)):
+        raise ValueError("Replacing subnodes would merge labels.")
+
+    return labels

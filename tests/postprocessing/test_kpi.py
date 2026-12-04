@@ -12,7 +12,7 @@ from oemof.eesyplan import CarrierBus
 from oemof.eesyplan import Demand
 from oemof.eesyplan import HeatDemand
 from oemof.eesyplan import Project
-from oemof.eesyplan.postprocessing import kpIs
+from oemof.eesyplan.postprocessing import kpis
 from oemof.eesyplan.postprocessing.print_results import _format_cost
 from oemof.eesyplan.postprocessing.print_results import _print_cost_table
 from oemof.eesyplan.postprocessing.print_results import print_results
@@ -147,7 +147,7 @@ def _project(economic_period=20, discount_factor=0.0):
 def test_compare_kpis_two_arguments():
     results, es = _scenario()
 
-    table = kpIs.compare_KPIs(results, es, name="Base")
+    table = kpis.compare_kpis(results, es, name="Base")
 
     assert list(table.columns) == ["Base"]
     assert table.index.name == "KPI"
@@ -164,13 +164,13 @@ def test_compare_kpis_two_arguments():
 
 
 def test_compare_kpis_single_pair_uses_default_name():
-    table = kpIs.compare_KPIs(_scenario())
+    table = kpis.compare_kpis(_scenario())
 
     assert list(table.columns) == ["Scenario"]
 
 
 def test_compare_kpis_dict_with_two_scenarios():
-    table = kpIs.compare_KPIs({"a": _scenario(100.0), "b": _scenario(200.0)})
+    table = kpis.compare_kpis({"a": _scenario(100.0), "b": _scenario(200.0)})
 
     assert list(table.columns) == ["a", "b"]
     assert table.loc["LCOE [ct/kWh]", "a"] == pytest.approx(100.0)
@@ -179,17 +179,17 @@ def test_compare_kpis_dict_with_two_scenarios():
 
 def test_compare_kpis_validates_input():
     with pytest.raises(ValueError, match="at least one scenario"):
-        kpIs.compare_KPIs({})
+        kpis.compare_kpis({})
 
     results, _ = _scenario()
     with pytest.raises(ValueError, match=r"\(results, es\) pair"):
-        kpIs.compare_KPIs({"x": (results,)})
+        kpis.compare_kpis({"x": (results,)})
 
 
 def test_format_kpis_uses_one_decimal_and_space_separator():
     table = pd.DataFrame({"Scenario": [1234567.891]}, index=["KPI"])
 
-    assert "1 234 567.9" in kpIs.format_KPIs(table)
+    assert "1 234 567.9" in kpis.format_kpis(table)
 
 
 # ---------------------------------------------------------------------------
@@ -201,28 +201,28 @@ def test_format_kpis_uses_one_decimal_and_space_separator():
 def test_eesyplan_kpis_item_access_creates_namespace(store_class):
     results = store_class()
 
-    kpis = kpIs._eesyplan_kpis(results)
+    kpi_values = kpis._eesyplan_kpis(results)
 
-    assert kpis == {}
-    assert results.store[kpIs.EESYPLAN_KEY] is kpis
+    assert kpi_values == {}
+    assert results.store[kpis.EESYPLAN_KEY] is kpi_values
 
 
 def test_eesyplan_kpis_item_access_keeps_existing_namespace():
     existing = {"lcoe": 1.0}
-    results = ItemStore({kpIs.EESYPLAN_KEY: existing})
+    results = ItemStore({kpis.EESYPLAN_KEY: existing})
 
-    assert kpIs._eesyplan_kpis(results) is existing
+    assert kpis._eesyplan_kpis(results) is existing
 
 
 def test_eesyplan_kpis_attribute_fallback():
     results = SimpleNamespace()
 
-    kpis = kpIs._eesyplan_kpis(results)
-    kpIs._store_result(results, "lcoe", 2.0)
+    kpi_values = kpis._eesyplan_kpis(results)
+    kpis._store_result(results, "lcoe", 2.0)
 
-    assert getattr(results, kpIs.EESYPLAN_KEY) is kpis
-    assert kpIs._eesyplan_kpis(results) is kpis
-    assert kpis == {"lcoe": 2.0}
+    assert getattr(results, kpis.EESYPLAN_KEY) is kpi_values
+    assert kpis._eesyplan_kpis(results) is kpi_values
+    assert kpi_values == {"lcoe": 2.0}
 
 
 # ---------------------------------------------------------------------------
@@ -241,17 +241,17 @@ def test_solver_value_from_series():
         )
     )
 
-    assert kpIs._solver_value(results, "objective") == 123.45
-    assert kpIs._solver_value(results, "solver") == "cbc"
-    assert kpIs._solver_value(results, "termination_condition") == "optimal"
-    assert kpIs._solver_value(results, "missing") is None
+    assert kpis._solver_value(results, "objective") == 123.45
+    assert kpis._solver_value(results, "solver") == "cbc"
+    assert kpis._solver_value(results, "termination_condition") == "optimal"
+    assert kpis._solver_value(results, "missing") is None
 
 
 def test_solver_value_from_dict_like():
     results = DummyResults(solver={"objective": 10, "solver": "glpk"})
 
-    assert kpIs._solver_value(results, "objective") == 10
-    assert kpIs._solver_value(results, "solver") == "glpk"
+    assert kpis._solver_value(results, "objective") == 10
+    assert kpis._solver_value(results, "solver") == "glpk"
 
 
 def test_solver_value_from_object():
@@ -259,12 +259,12 @@ def test_solver_value_from_object():
         solver=SimpleNamespace(objective=5.5, solver="highs")
     )
 
-    assert kpIs._solver_value(results, "objective") == 5.5
-    assert kpIs._solver_value(results, "solver") == "highs"
+    assert kpis._solver_value(results, "objective") == 5.5
+    assert kpis._solver_value(results, "solver") == "highs"
 
 
 def test_solver_value_no_solver():
-    assert kpIs._solver_value(DummyResults(), "objective") is None
+    assert kpis._solver_value(DummyResults(), "objective") is None
 
 
 def test_solver_value_object_without_attribute():
@@ -273,7 +273,7 @@ def test_solver_value_object_without_attribute():
 
     results = DummyResults(solver=Solver())
 
-    assert kpIs._solver_value(results, "objective") is None
+    assert kpis._solver_value(results, "objective") is None
 
 
 def test_solver_value_dict_with_failing_get():
@@ -284,7 +284,7 @@ def test_solver_value_dict_with_failing_get():
     results = DummyResults(solver=FailingGet({"objective": 1}))
 
     # ``get`` fails, so the value is read by item access instead.
-    assert kpIs._solver_value(results, "objective") == 1
+    assert kpis._solver_value(results, "objective") == 1
 
 
 def test_solver_value_attribute_that_fails_on_second_access():
@@ -301,7 +301,7 @@ def test_solver_value_attribute_that_fails_on_second_access():
 
     results = DummyResults(solver=Flaky())
 
-    assert kpIs._solver_value(results, "objective") is None
+    assert kpis._solver_value(results, "objective") is None
 
 
 def test_get_objective_from_solver_series_string():
@@ -309,49 +309,49 @@ def test_get_objective_from_solver_series_string():
         solver=pd.Series({"objective": "62137253.933979616"})
     )
 
-    assert kpIs.get_objective(results) == 62137253.933979616
+    assert kpis.get_objective(results) == 62137253.933979616
 
 
 def test_get_objective_from_solver_series_float():
     results = DummyResults(solver=pd.Series({"objective": 1234.56}))
 
-    assert kpIs.get_objective(results) == 1234.56
+    assert kpis.get_objective(results) == 1234.56
 
 
 def test_get_objective_numpy_float():
     results = DummyResults(solver=pd.Series({"objective": np.float64(123.45)}))
 
-    assert kpIs.get_objective(results) == 123.45
+    assert kpis.get_objective(results) == 123.45
 
 
 def test_get_objective_int():
     results = DummyResults(solver=pd.Series({"objective": 100}))
 
-    assert kpIs.get_objective(results) == 100.0
+    assert kpis.get_objective(results) == 100.0
 
 
 def test_get_objective_from_solver_dict():
     results = DummyResults(solver={"objective": "100.0"})
 
-    assert kpIs.get_objective(results) == 100.0
+    assert kpis.get_objective(results) == 100.0
 
 
 def test_get_objective_from_solver_namespace():
     results = DummyResults(solver=SimpleNamespace(objective=42))
 
-    assert kpIs.get_objective(results) == 42.0
+    assert kpis.get_objective(results) == 42.0
 
 
 def test_get_objective_legacy_key():
     results = DummyResults(data={"objective": 20000.0})
 
-    assert kpIs.get_objective(results) == 20000.0
+    assert kpis.get_objective(results) == 20000.0
 
 
 def test_get_objective_legacy_key_string():
     results = DummyResults(data={"objective": "555.5"})
 
-    assert kpIs.get_objective(results) == 555.5
+    assert kpis.get_objective(results) == 555.5
 
 
 def test_get_objective_solver_without_objective_uses_legacy_key():
@@ -359,13 +359,13 @@ def test_get_objective_solver_without_objective_uses_legacy_key():
         data={"objective": 777}, solver=pd.Series({"solver": "cbc"})
     )
 
-    assert kpIs.get_objective(results) == 777.0
+    assert kpis.get_objective(results) == 777.0
 
 
 def test_get_objective_solver_dict_without_objective_uses_legacy_key():
     results = DummyResults(data={"objective": "888"}, solver={"solver": "cbc"})
 
-    assert kpIs.get_objective(results) == 888.0
+    assert kpis.get_objective(results) == 888.0
 
 
 @pytest.mark.parametrize(
@@ -382,7 +382,7 @@ def test_get_objective_raises_without_valid_objective(solver):
     results = DummyResults(solver=solver)
 
     with pytest.raises(ValueError, match="The results contain no objective"):
-        kpIs.get_objective(results)
+        kpis.get_objective(results)
 
 
 # ---------------------------------------------------------------------------
@@ -400,7 +400,7 @@ def test_lcoe_uses_total_cost():
         data={"flow": flows, "eesyplan": {"total_cost": 50.0}}
     )
 
-    kpIs.LCOE(results, DummyES([bus, demand]))
+    kpis.LCOE(results, DummyES([bus, demand]))
 
     assert results["eesyplan"]["lcoe"] == 0.5
     assert len(results["eesyplan"]["lcoe_considered_flows"]) == 1
@@ -415,7 +415,7 @@ def test_lcoe_requires_total_cost():
     results = DummyResults(data={"flow": flows})
 
     with pytest.raises(KeyError, match="total_cost"):
-        kpIs.LCOE(results, DummyES([bus, demand]))
+        kpis.LCOE(results, DummyES([bus, demand]))
 
 
 def test_lcoe_is_zero_without_demand_flows():
@@ -429,7 +429,7 @@ def test_lcoe_is_zero_without_demand_flows():
         data={"flow": flows, "eesyplan": {"total_cost": 10.0}}
     )
 
-    kpIs.LCOE(results, DummyES([bus, demand, source]))
+    kpis.LCOE(results, DummyES([bus, demand, source]))
 
     assert results["eesyplan"]["lcoe"] == 0
     assert results["eesyplan"]["lcoe_considered_flows"] == []
@@ -441,34 +441,34 @@ def test_lcoe_is_zero_without_demand_flows():
 
 
 def test_clean_label_plain():
-    assert kpIs.clean_label("Strom_bus") == "Strom_bus"
+    assert kpis.clean_label("Strom_bus") == "Strom_bus"
 
 
 def test_clean_label_tuple_string():
-    result = kpIs.clean_label("('feedin_converter', 'Stromversorger')")
+    result = kpis.clean_label("('feedin_converter', 'Stromversorger')")
 
     assert result == "feedin_converter | Stromversorger"
 
 
 def test_clean_label_with_carrier_removed():
-    result = kpIs.clean_label("<CarrierBus 'Wärme_bus', carrier='Heat'>")
+    result = kpis.clean_label("<CarrierBus 'Wärme_bus', carrier='Heat'>")
 
     assert result == "Wärme_bus"
 
 
 def test_clean_label_tokens():
-    result = kpIs.clean_label("<...HeatPump: 'Luft-Wärmepumpe'>")
+    result = kpis.clean_label("<...HeatPump: 'Luft-Wärmepumpe'>")
 
     assert result == "Luft-Wärmepumpe"
 
 
 def test_edge_label():
-    assert kpIs.edge_label((("src",), ("dst",))) == ("src", "dst")
+    assert kpis.edge_label((("src",), ("dst",))) == ("src", "dst")
 
 
 def test_norm_label():
-    assert kpIs._norm_label(("a", "b")) == "a | b"
-    assert kpIs._norm_label("test") == "test"
+    assert kpis._norm_label(("a", "b")) == "a | b"
+    assert kpis._norm_label("test") == "test"
 
 
 def test_result_keys():
@@ -482,7 +482,7 @@ def test_result_keys():
         }
     )
 
-    assert kpIs.result_keys(results) == ["flow", "objective"]
+    assert kpis.result_keys(results) == ["flow", "objective"]
 
 
 def test_demand_labels():
@@ -492,7 +492,7 @@ def test_demand_labels():
         name="demand_heat", bus_in_heat=bus, input_timeseries=[0]
     )
 
-    labels = kpIs.demand_labels(DummyES([bus, demand, heat_demand]))
+    labels = kpis.demand_labels(DummyES([bus, demand, heat_demand]))
 
     assert demand.label in labels
     assert heat_demand.label in labels
@@ -505,25 +505,25 @@ def test_demand_labels():
 
 
 def test_renewable_fraction_none():
-    assert kpIs._renewable_fraction(DummyNode("n")) == 0.0
+    assert kpis._renewable_fraction(DummyNode("n")) == 0.0
 
 
 def test_renewable_fraction_asset_true():
     node = DummyNode("n", renewable_asset=True)
 
-    assert kpIs._renewable_fraction(node) == 1.0
+    assert kpis._renewable_fraction(node) == 1.0
 
 
 def test_renewable_fraction_asset_false():
     node = DummyNode("n", renewable_asset=False)
 
-    assert kpIs._renewable_fraction(node) == 0.0
+    assert kpis._renewable_fraction(node) == 0.0
 
 
 def test_renewable_fraction_share():
     node = DummyNode("n", renewable_share=0.4)
 
-    assert kpIs._renewable_fraction(node) == 0.4
+    assert kpis._renewable_fraction(node) == 0.4
 
 
 def test_renewable_fraction_inherits():
@@ -531,7 +531,7 @@ def test_renewable_fraction_inherits():
     child = DummyNode("child")
     child.parent = parent
 
-    assert kpIs._renewable_fraction(child) == 0.6
+    assert kpis._renewable_fraction(child) == 0.6
 
 
 def test_renewable_share():
@@ -543,7 +543,7 @@ def test_renewable_share():
     )
     results = DummyResults(data={"flow": flows})
 
-    kpIs.renewable_share(results, DummyES([bus, src]))
+    kpis.renewable_share(results, DummyES([bus, src]))
 
     assert results["eesyplan"]["renewable_share"] == 1.0
 
@@ -560,7 +560,7 @@ def test_renewable_share_mixed():
     )
     results = DummyResults(data={"flow": flows})
 
-    kpIs.renewable_share(results, DummyES([bus, wind, gas]))
+    kpis.renewable_share(results, DummyES([bus, wind, gas]))
 
     assert results["eesyplan"]["renewable_share"] == 0.6
 
@@ -576,7 +576,7 @@ def test_renewable_share_zero_total():
     # A division by zero gives nan (with a numpy warning).
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        kpIs.renewable_share(results, DummyES([bus, src]))
+        kpis.renewable_share(results, DummyES([bus, src]))
 
     result = results["eesyplan"]["renewable_share"]
     assert pd.isna(result) or result == 0
@@ -592,8 +592,8 @@ def test_top_level_node():
     child = DummyNode("child")
     child.parent = parent
 
-    assert kpIs._top_level_node(child) is parent
-    assert kpIs._top_level_node(parent) is parent
+    assert kpis._top_level_node(child) is parent
+    assert kpis._top_level_node(parent) is parent
 
 
 def test_owner_map():
@@ -602,34 +602,34 @@ def test_owner_map():
     child = DummyNode("child")
     child.parent = parent
 
-    owners = kpIs._owner_map(DummyES([bus, parent, child]))
+    owners = kpis._owner_map(DummyES([bus, parent, child]))
 
-    assert owners[kpIs._norm_label(child.label)] is parent
+    assert owners[kpis._norm_label(child.label)] is parent
 
 
 def test_is_neutral():
     bus = CarrierBus(name="bus")
     demand = Demand(name="d", bus_in=bus, input_timeseries=[0])
 
-    assert kpIs._is_neutral(bus) is True
-    assert kpIs._is_neutral(demand) is True
-    assert kpIs._is_neutral(DummyNode("owner")) is False
+    assert kpis._is_neutral(bus) is True
+    assert kpis._is_neutral(demand) is True
+    assert kpis._is_neutral(DummyNode("owner")) is False
 
 
 def test_owner_of_parts():
     bus = CarrierBus(name="bus")
     owner = DummyNode("owner")
-    bus_label = kpIs._norm_label(bus.label)
+    bus_label = kpis._norm_label(bus.label)
     owners = {bus_label: bus, "owner": owner}
 
-    assert kpIs._owner_of_parts(["owner", bus_label], owners) is owner
+    assert kpis._owner_of_parts(["owner", bus_label], owners) is owner
 
 
 def test_owner_of_parts_only_neutral():
     bus = CarrierBus(name="bus")
-    bus_label = kpIs._norm_label(bus.label)
+    bus_label = kpis._norm_label(bus.label)
 
-    assert kpIs._owner_of_parts([bus_label], {bus_label: bus}) is bus
+    assert kpis._owner_of_parts([bus_label], {bus_label: bus}) is bus
 
 
 def test_owner_of_parts_without_match_and_with_neutral_nodes():
@@ -637,10 +637,10 @@ def test_owner_of_parts_without_match_and_with_neutral_nodes():
     owner = DummyNode("owner")
     owners = {"bus": bus, "owner": owner}
 
-    assert kpIs._owner_of_parts(["ghost"], owners) is None
-    assert kpIs._owner_of_parts(["ghost", "owner"], owners) is owner
-    assert kpIs._owner_of_parts(["ghost", "bus"], owners) is bus
-    assert kpIs._owner_of_parts(["bus", "owner"], owners) is owner
+    assert kpis._owner_of_parts(["ghost"], owners) is None
+    assert kpis._owner_of_parts(["ghost", "owner"], owners) is owner
+    assert kpis._owner_of_parts(["ghost", "bus"], owners) is bus
+    assert kpis._owner_of_parts(["bus", "owner"], owners) is owner
 
 
 def test_edge_owner():
@@ -649,7 +649,7 @@ def test_edge_owner():
     owners = {"bus": bus, "owner": owner}
 
     # The neutral bus is skipped in favour of the other end.
-    assert kpIs._edge_owner(("bus", "owner"), owners) is owner
+    assert kpis._edge_owner(("bus", "owner"), owners) is owner
 
 
 def test_edge_owner_prefers_non_neutral_node():
@@ -657,14 +657,14 @@ def test_edge_owner_prefers_non_neutral_node():
     owner = DummyNode("owner")
     owners = {"bus": bus, "owner": owner}
 
-    assert kpIs._edge_owner(("owner", "bus"), owners) is owner
-    assert kpIs._edge_owner(("bus", "owner"), owners) is owner
-    assert kpIs._edge_owner(("bus", "ghost"), owners) is bus
-    assert kpIs._edge_owner(("ghost", "other"), owners) is None
+    assert kpis._edge_owner(("owner", "bus"), owners) is owner
+    assert kpis._edge_owner(("bus", "owner"), owners) is owner
+    assert kpis._edge_owner(("bus", "ghost"), owners) is bus
+    assert kpis._edge_owner(("ghost", "other"), owners) is None
 
 
 def test_column_parts():
-    assert kpIs._column_parts(("a | b",)) == ["a", "b"]
+    assert kpis._column_parts(("a | b",)) == ["a", "b"]
 
 
 # ---------------------------------------------------------------------------
@@ -677,7 +677,7 @@ def test_component_cost_data():
     owner = DummyNode("owner", opex_spec=1.0)
     results = DummyResults(data=_optimised_data("owner", owner, bus))
 
-    _, capacity, investment_cost, _, _, _ = kpIs._component_cost_data(
+    _, capacity, investment_cost, _, _, _ = kpis._component_cost_data(
         results, DummyES([bus, owner])
     )
 
@@ -700,7 +700,7 @@ def test_component_cost_data_skips_unknown_zero_and_duplicate_columns():
     )
 
     components, capacity, investment_cost, variable, _, _ = (
-        kpIs._component_cost_data(results, DummyES([owner]))
+        kpis._component_cost_data(results, DummyES([owner]))
     )
 
     assert components == [owner]
@@ -719,7 +719,7 @@ def test_component_cost_data_variable_costs_unknown_owner_and_text():
     )
     results = DummyResults(data={"variable_costs": costs})
 
-    _, _, _, variable, _, _ = kpIs._component_cost_data(
+    _, _, _, variable, _, _ = kpis._component_cost_data(
         results, DummyES([owner])
     )
 
@@ -742,7 +742,7 @@ def test_fix_cost_data_annualizes_with_project():
         project_data=project,
     )
 
-    fix_investment_ann, fix_annual = kpIs._fix_cost_data(DummyES([node]), {})
+    fix_investment_ann, fix_annual = kpis._fix_cost_data(DummyES([node]), {})
 
     assert fix_annual[node] == 5.0
     assert fix_investment_ann[node] == project.calculate_annuity(100.0, 10)
@@ -759,7 +759,7 @@ def test_fix_cost_data_uses_replacement_timing_for_installed():
         project_data=project,
     )
 
-    fix_investment_ann, _ = kpIs._fix_cost_data(DummyES([node]), {})
+    fix_investment_ann, _ = kpis._fix_cost_data(DummyES([node]), {})
 
     assert fix_investment_ann[node] == project.calculate_annuity(
         100.0, 10, year_of_investment=6
@@ -771,7 +771,7 @@ def test_fix_cost_data_lifetime_fallback_to_economic_period(caplog):
     node = DummyNode("n", investment_fix_cost=100.0, project_data=project)
 
     with caplog.at_level(logging.WARNING):
-        fix_investment_ann, _ = kpIs._fix_cost_data(DummyES([node]), {})
+        fix_investment_ann, _ = kpis._fix_cost_data(DummyES([node]), {})
 
     assert "has no lifetime" in caplog.text
     assert "has no age_installed" in caplog.text
@@ -782,7 +782,7 @@ def test_fix_cost_data_fallback_without_project_and_lifetime(caplog):
     node = DummyNode("n", investment_fix_cost=100.0)
 
     with caplog.at_level(logging.WARNING):
-        fix_investment_ann, _ = kpIs._fix_cost_data(DummyES([node]), {})
+        fix_investment_ann, _ = kpis._fix_cost_data(DummyES([node]), {})
 
     assert "has no lifetime" in caplog.text
     assert "has no project data" in caplog.text
@@ -794,7 +794,7 @@ def test_fix_cost_data_warns_on_zero_capacity(caplog):
     node = DummyNode("n", annual_fix_cost=5.0)
 
     with caplog.at_level(logging.WARNING):
-        fix_investment_ann, fix_annual = kpIs._fix_cost_data(
+        fix_investment_ann, fix_annual = kpis._fix_cost_data(
             DummyES([node]), {}
         )
 
@@ -807,8 +807,8 @@ def test_fix_cost_data_warns_only_once(caplog):
     es = DummyES([DummyNode("n", annual_fix_cost=5.0)])
 
     with caplog.at_level(logging.WARNING):
-        kpIs._fix_cost_data(es, {})
-        kpIs._fix_cost_data(es, {})
+        kpis._fix_cost_data(es, {})
+        kpis._fix_cost_data(es, {})
 
     assert caplog.text.count("has no capacity") == 1
 
@@ -818,8 +818,8 @@ def test_fix_cost_data_without_attribute_assignment(caplog):
     es = SlotES([node])
 
     with caplog.at_level(logging.DEBUG):
-        _, fix_annual = kpIs._fix_cost_data(es, {})
-        kpIs._fix_cost_data(es, {})
+        _, fix_annual = kpis._fix_cost_data(es, {})
+        kpis._fix_cost_data(es, {})
 
     assert fix_annual == {node: 5.0}
     assert "does not accept attributes" in caplog.text
@@ -836,14 +836,14 @@ def test_effective_capacity():
     node = DummyNode("n", installed_capacity=10)
     optimised = DummyNode("n2", installed_capacity=10)
 
-    assert kpIs._effective_capacity(node, {}) == 10.0
-    assert kpIs._effective_capacity(optimised, {optimised: 5.0}) == 5.0
+    assert kpis._effective_capacity(node, {}) == 10.0
+    assert kpis._effective_capacity(optimised, {optimised: 5.0}) == 5.0
 
 
 def test_component_costs_optimized():
     node = DummyNode("n", opex_spec=1.0)
 
-    capex, opex = kpIs._component_costs(node, {node: 10.0}, {node: 20.0})
+    capex, opex = kpis._component_costs(node, {node: 10.0}, {node: 20.0})
 
     assert opex == 10.0
     assert capex == 10.0
@@ -857,7 +857,7 @@ def test_component_costs_installed():
         installed_capex_spec_annualized=2.0,
     )
 
-    capex, opex = kpIs._component_costs(node, {}, {})
+    capex, opex = kpis._component_costs(node, {}, {})
 
     assert opex == 10.0
     assert capex == 20.0
@@ -866,7 +866,7 @@ def test_component_costs_installed():
 def test_component_costs_adds_fix_costs():
     node = DummyNode("n", opex_spec=1.0)
 
-    capex, opex = kpIs._component_costs(
+    capex, opex = kpis._component_costs(
         node, {node: 10.0}, {node: 20.0}, {node: 7.0}, {node: 3.0}
     )
 
@@ -889,7 +889,7 @@ def test_component_costs_installed_annualizes_with_project(attribute):
         **{attribute: project},
     )
 
-    capex, opex = kpIs._component_costs(node, {}, {})
+    capex, opex = kpis._component_costs(node, {}, {})
 
     expected = project.calculate_annuity(100.0, 10, year_of_investment=8)
     assert capex == pytest.approx(expected * 10.0)
@@ -899,7 +899,7 @@ def test_component_costs_installed_annualizes_with_project(attribute):
 def test_component_costs_installed_without_project_data():
     node = DummyNode("n", installed_capacity=10.0, opex_spec=1.0)
 
-    capex, opex = kpIs._component_costs(node, {}, {})
+    capex, opex = kpis._component_costs(node, {}, {})
 
     assert capex == 0.0
     assert opex == 10.0
@@ -916,18 +916,18 @@ def test_total_component_opex_adds_annual_fix_cost():
         data={"invest": pd.DataFrame([[10.0]], columns=["owner"])}
     )
 
-    assert kpIs._total_component_opex(results, DummyES([owner])) == (
+    assert kpis._total_component_opex(results, DummyES([owner])) == (
         pytest.approx(23.0)
     )
 
 
 def test_total_variable_costs():
-    assert kpIs._total_variable_costs(DummyResults()) == 0.0
+    assert kpis._total_variable_costs(DummyResults()) == 0.0
 
     costs = pd.DataFrame([[1.0, 2.0], [3.0, 4.0]])
     results = DummyResults(data={"variable_costs": costs})
 
-    assert kpIs._total_variable_costs(results) == pytest.approx(10.0)
+    assert kpis._total_variable_costs(results) == pytest.approx(10.0)
 
 
 def test_additional_installed_costs_installed_and_optimised():
@@ -942,7 +942,7 @@ def test_additional_installed_costs_installed_and_optimised():
         data={"invest": pd.DataFrame([[5.0]], columns=["opt"])}
     )
 
-    costs = kpIs._additional_installed_costs(
+    costs = kpis._additional_installed_costs(
         results, DummyES([installed, optimised])
     )
 
@@ -958,7 +958,7 @@ def test_total_cost():
         solver=pd.Series({"objective": 100.0}),
     )
 
-    kpIs.total_cost(results, DummyES([bus, owner]))
+    kpis.total_cost(results, DummyES([bus, owner]))
 
     assert results["eesyplan"]["total_cost"] == 100.0
 
@@ -973,7 +973,7 @@ def test_total_cost_adds_installed_fixed_costs():
     )
     results = DummyResults(data={}, solver=pd.Series({"objective": 100.0}))
 
-    kpIs.total_cost(results, DummyES([bus, owner]))
+    kpis.total_cost(results, DummyES([bus, owner]))
 
     # 100 objective + 20 replacement capex + 10 opex
     assert results["eesyplan"]["total_cost"] == 130.0
@@ -995,7 +995,7 @@ def test_total_cost_includes_fix_costs():
         solver=pd.Series({"objective": 100.0}),
     )
 
-    kpIs.total_cost(results, DummyES([bus, owner]))
+    kpis.total_cost(results, DummyES([bus, owner]))
 
     # Objective 100 + annualized fix investment 100/10 + annual fix 3.
     assert results["eesyplan"]["total_cost"] == pytest.approx(113.0)
@@ -1016,7 +1016,7 @@ def test_total_cost_adds_fix_costs_of_installed_component():
     )
     results = DummyResults(data={}, solver=pd.Series({"objective": 100.0}))
 
-    kpIs.total_cost(results, DummyES([bus, owner]))
+    kpis.total_cost(results, DummyES([bus, owner]))
 
     # 100 objective + 20 replacement capex + 10 opex
     # + 10 fix investment annuity + 3 annual fix cost
@@ -1039,16 +1039,16 @@ def test_calculate_all_kpis():
         data={"flow": flows}, solver=pd.Series({"objective": 50.0})
     )
 
-    kpIs.calculate_all_kpis(
+    kpis.calculate_all_kpis(
         results, DummyES([bus, demand, source, owner]), project_duration=10
     )
 
-    kpis = results["eesyplan"]
-    assert kpis["total_cost"] == 50.0
-    assert kpis["lcoe"] == 0.5
-    assert kpis["renewable_share"] == 1.0
-    assert "yearly_project_costs" in kpis
-    assert "project_cost_table" in kpis
+    kpi_values = results["eesyplan"]
+    assert kpi_values["total_cost"] == 50.0
+    assert kpi_values["lcoe"] == 0.5
+    assert kpi_values["renewable_share"] == 1.0
+    assert "yearly_project_costs" in kpi_values
+    assert "project_cost_table" in kpi_values
 
 
 # ---------------------------------------------------------------------------
@@ -1063,18 +1063,18 @@ def test_economic_period_sources():
     es_with_project = DummyES([])
     es_with_project.project_data = project
 
-    assert kpIs._economic_period(DummyES([])) is None
-    assert kpIs._economic_period(DummyES([node_project])) == 12
-    assert kpIs._economic_period(DummyES([node_private])) == 12
-    assert kpIs._economic_period(es_with_project) == 12
+    assert kpis._economic_period(DummyES([])) is None
+    assert kpis._economic_period(DummyES([node_project])) == 12
+    assert kpis._economic_period(DummyES([node_private])) == 12
+    assert kpis._economic_period(es_with_project) == 12
 
 
 def test_project_duration_explicit_and_fallback(caplog):
     es = DummyES([])
 
-    assert kpIs._project_duration(es, project_duration=7) == 7
+    assert kpis._project_duration(es, project_duration=7) == 7
     with caplog.at_level(logging.WARNING):
-        assert kpIs._project_duration(es) == 20
+        assert kpis._project_duration(es) == 20
     assert "Falling back to a project duration of 20" in caplog.text
 
 
@@ -1086,7 +1086,7 @@ def test_project_duration_explicit_and_fallback(caplog):
 def test_cost_table():
     rows = [{"Component": "a", "cost1": 10.0, "cost2": 5.0}]
 
-    table = kpIs._cost_table(rows, ["cost1", "cost2"])
+    table = kpis._cost_table(rows, ["cost1", "cost2"])
 
     assert list(table["Component"]) == ["a", "total"]
     total_row = table[table["Component"] == "total"].iloc[0]
@@ -1096,7 +1096,7 @@ def test_cost_table():
 def test_cost_table_filters_zeros():
     rows = [{"Component": "a", "cost1": 0.0}]
 
-    table = kpIs._cost_table(rows, ["cost1"])
+    table = kpis._cost_table(rows, ["cost1"])
 
     # Components without cost are dropped, only the total row is left.
     assert list(table["Component"]) == ["total"]
@@ -1107,7 +1107,7 @@ def test_yearly_project_costs():
     owner = DummyNode("owner_node", opex_spec=1.0)
     results = DummyResults(data=_optimised_data("owner_node", owner, bus))
 
-    kpIs.yearly_project_costs(results, DummyES([bus, owner]))
+    kpis.yearly_project_costs(results, DummyES([bus, owner]))
 
     table = results["eesyplan"]["yearly_project_costs"]
     row = table[table["Component"] == "owner_node"].iloc[0]
@@ -1129,7 +1129,7 @@ def test_yearly_project_costs_with_fix_costs():
     )
     results = DummyResults(data=_optimised_data("owner_node"))
 
-    kpIs.yearly_project_costs(results, DummyES([bus, owner]))
+    kpis.yearly_project_costs(results, DummyES([bus, owner]))
 
     table = results["eesyplan"]["yearly_project_costs"]
     row = table[table["Component"] == "owner_node"].iloc[0]
@@ -1144,7 +1144,7 @@ def test_project_cost_table():
     owner = DummyNode("owner_node", opex_spec=1.0, capex_spec=5.0)
     results = DummyResults(data=_optimised_data("owner_node", owner, bus))
 
-    kpIs.project_cost_table(
+    kpis.project_cost_table(
         results, DummyES([bus, owner]), project_duration=20
     )
 
@@ -1176,7 +1176,7 @@ def test_project_cost_table_with_fix_costs():
     )
     results = DummyResults(data=_optimised_data("owner_node"))
 
-    kpIs.project_cost_table(
+    kpis.project_cost_table(
         results, DummyES([bus, owner]), project_duration=20
     )
 
@@ -1211,7 +1211,7 @@ def test_project_cost_table_installed_without_fix_year0():
     )
     results = DummyResults(data={})
 
-    kpIs.project_cost_table(
+    kpis.project_cost_table(
         results, DummyES([bus, owner]), project_duration=20
     )
 
@@ -1227,13 +1227,13 @@ def test_project_cost_table_installed_without_fix_year0():
 
 
 def test_numeric_variable_costs():
-    result = kpIs._numeric_variable_costs(pd.DataFrame([["[1.5, 2.5]"]]))
+    result = kpis._numeric_variable_costs(pd.DataFrame([["[1.5, 2.5]"]]))
 
     assert result.iloc[0, 0] == 1.5
 
 
 def test_numeric_variable_costs_without_number_is_nan():
-    result = kpIs._numeric_variable_costs(pd.DataFrame([["abc", 2.0]]))
+    result = kpis._numeric_variable_costs(pd.DataFrame([["abc", 2.0]]))
 
     assert pd.isna(result.iloc[0, 0])
     assert result.iloc[0, 1] == 2.0
@@ -1242,7 +1242,7 @@ def test_numeric_variable_costs_without_number_is_nan():
 def test_normalize_imported_results_does_not_add_objective_placeholder():
     results = DummyResults()
 
-    kpIs.normalize_imported_results(results)
+    kpis.normalize_imported_results(results)
 
     assert "objective" not in results.keys()
 
@@ -1251,7 +1251,7 @@ def test_normalize_imported_results_keeps_numeric_variable_costs():
     costs = pd.DataFrame([[1.0, 2.0], [3.0, 4.0]])
     results = DummyResults(data={"variable_costs": costs})
 
-    kpIs.normalize_imported_results(results)
+    kpis.normalize_imported_results(results)
 
     assert results["variable_costs"].iloc[0, 0] == 1.0
 
@@ -1260,7 +1260,7 @@ def test_normalize_imported_results_empty_variable_costs():
     results = DummyResults(data={"variable_costs": pd.DataFrame()})
 
     # Must not raise.
-    kpIs.normalize_imported_results(results)
+    kpis.normalize_imported_results(results)
 
 
 def test_normalize_imported_results_fixes_variable_costs():
@@ -1269,7 +1269,7 @@ def test_normalize_imported_results_fixes_variable_costs():
     )
     results = DummyResults(data={"variable_costs": costs})
 
-    kpIs.normalize_imported_results(results)
+    kpis.normalize_imported_results(results)
 
     assert results["variable_costs"].iloc[0, 0] == 1.0
 

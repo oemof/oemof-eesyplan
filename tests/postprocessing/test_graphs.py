@@ -693,7 +693,7 @@ def test_sankey_diagram():
     actual_data = fig.to_dict()["data"][0]
 
     assert actual_data["type"] == "sankey"
-    assert len(actual_data["node"]["label"]) == 8
+    assert len(actual_data["node"]["label"]) == 7
     assert len(actual_data["link"]["source"]) == 8
     assert all(v >= 0 for v in actual_data["link"]["value"])
 
