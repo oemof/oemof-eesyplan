@@ -1,14 +1,12 @@
 import logging
+
 import pandas as pd
 
-
-
+from oemof.eesyplan.datapackage.results import EesyResults
 from oemof.solph import EnergySystem as SolphES
 from oemof.solph import Model
 from oemof.solph import Results as SolphResults
 from oemof.solph import create_time_index
-
-from oemof.eesyplan.datapackage.results import EesyResults
 
 
 class EnergySystem(SolphES):
@@ -98,7 +96,7 @@ def optimise(energy_system, solver="cbc", debug=False):
 
     results = optimization_model.solve(solver=solver, solve_kwargs=skwargs)
     results = EesyResults.from_solph_results(results)
-    # results = filter_subnodes(results)
+    results = filter_subnodes(results)
     return results
 
 
@@ -150,7 +148,7 @@ def _filter_edges(obj, axis):
     to_nodes = labels.get_level_values(1)
     keep = [
         not (_is_subnode(start) and _is_subnode(end))
-        for start, end in zip(from_nodes, to_nodes)
+        for start, end in zip(from_nodes, to_nodes, strict=False)
     ]
 
     if axis == 0:
@@ -184,4 +182,3 @@ def _replace_subnodes(labels):
         raise ValueError("Replacing subnodes would merge labels.")
 
     return labels
-
