@@ -116,6 +116,7 @@ if __name__ == "__main__":
     res, es = simple_script()
     export_results(res, Path("tester"))
     imres = import_results(Path("tester"), es)
+    # imres = res
     print(imres["flow"].sum())
     print(imres.solver)
     print(nodes_io(res["flow"]).sum().sort_index())
