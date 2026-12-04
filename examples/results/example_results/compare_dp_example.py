@@ -10,9 +10,9 @@ from oemof.eesyplan.datapackage.energy_system import (
     solve_energy_system_from_dp,
 )
 from oemof.eesyplan.postprocessing import graphs
-from oemof.eesyplan.postprocessing.kpIs import compare_KPIs
-from oemof.eesyplan.postprocessing.kpIs import format_KPIs
-from oemof.eesyplan.postprocessing.kpIs import normalize_imported_results
+from oemof.eesyplan.postprocessing.kpis import compare_kpis
+from oemof.eesyplan.postprocessing.kpis import format_kpis
+from oemof.eesyplan.postprocessing.kpis import normalize_imported_results
 from oemof.tools.debugging import ExperimentalFeatureWarning
 
 warnings.filterwarnings("ignore", category=ExperimentalFeatureWarning)
@@ -59,7 +59,7 @@ if __name__ == "__main__":
         normalize_imported_results(results)
         datasets[name] = (results, es)
 
-    print(format_KPIs(compare_KPIs(datasets)))
+    print(format_kpis(compare_kpis(datasets)))
 
     fig = graphs.compare_annual_costs(datasets)
     fig_capacities = graphs.compare_capacities(datasets)

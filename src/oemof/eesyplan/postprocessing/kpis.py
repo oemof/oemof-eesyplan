@@ -40,7 +40,7 @@ def calculate_all_kpis(results, es, project_duration=None):
     return pd.Series(kpis)
 
 
-def compare_KPIs(datasets, es=None, name="Scenario") -> pd.DataFrame:
+def compare_kpis(datasets, es=None, name="Scenario") -> pd.DataFrame:
     """
     Compare key KPIs of one or more scenarios in a single table.
 
@@ -69,7 +69,7 @@ def compare_KPIs(datasets, es=None, name="Scenario") -> pd.DataFrame:
         "Total investment costs (year 0) [€]", "Total yearly fix costs
         [€/yr]", "Total yearly dispatch costs (including energy costs)
         [€/yr]", "LCOE [ct/kWh]" and "Share of renewables [%]".  All
-        values are numeric; use :func:`format_KPIs` to display them with
+        values are numeric; use :func:`format_kpis` to display them with
         one decimal.
 
     Raises
@@ -126,7 +126,7 @@ def compare_KPIs(datasets, es=None, name="Scenario") -> pd.DataFrame:
     return table
 
 
-def format_KPIs(table) -> str:
+def format_kpis(table) -> str:
     """Format a KPI table for display with one decimal per value.
 
     The units are part of the row labels, so only the numbers are
@@ -175,7 +175,8 @@ def clean_label(part):
       - plain labels ............ "Strom_bus"
       - stringified tuples ...... "('feedin_converter', 'Stromversorger')"
       - oemof reprs ............. "<...HeatPump: 'Luft-Wärmepumpe'>"
-      - CarrierBus reprs ........ "<CarrierBus 'Wärme_bus', carrier='Heat', ...>"
+      - CarrierBus reprs ........ "<CarrierBus 'Wärme_bus', carrier='Heat',...>"
+    
     """
     text = str(part)
     text = re.sub(r"carrier='[^']*'", "", text)
@@ -483,7 +484,9 @@ def _component_cost_data(results, es):
                     variable.get(owner, 0.0) + costs[column].sum()
                 )
             except TypeError:
-                # TODO remove when https://github.com/oemof/oemof-solph/pull/1348 is merged in dev
+                # TODO remove when
+                #  https://github.com/oemof/oemof-solph/pull/1348
+                #  is merged in dev
                 variable[owner] = variable.get(owner, 0.0)
 
     fix_investment_ann, fix_annual = _fix_cost_data(es, capacity)

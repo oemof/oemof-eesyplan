@@ -112,7 +112,7 @@ def filter_subnodes(data, *, delete_edges=True, replace_subnodes=True):
         if obj is None:
             continue
 
-        if not isinstance(obj, (pd.DataFrame, pd.Series)):
+        if not isinstance(obj, (pd.DataFrame | pd.Series)):
             continue
 
         if delete_edges:
