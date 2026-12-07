@@ -1488,3 +1488,17 @@ def test_print_result_structure_skips_unavailable_keys(capsys):
     out = capsys.readouterr().out
     assert "flow" in out
     assert "invest_status" not in out
+
+
+def test_fix_cost_data_uses_project_of_other_component():
+    """Buses like HeatingNetwork have no project data; use the project of
+    the energy system's components instead of a linear annualisation."""
+    project = _project(economic_period=25)
+    other = DummyNode("pv", project_data=project)
+    bus = DummyNode("heating_network", investment_fix_cost=100.0)
+
+    fix_investment_ann, _ = kpIs._fix_cost_data(DummyES([bus, other]), {})
+
+    assert fix_investment_ann[bus] == pytest.approx(
+        project.calculate_annuity(100.0, 25)
+    )
