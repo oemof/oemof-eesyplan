@@ -69,6 +69,14 @@ Changed
 * **Thermal Storage**: Loss parameters have been reorganised and tailored to
   thermal storage. [:code:`components/storages/thermal_storage.py`]
 
+Fixed
+-----
+
+* **Fix cost annuity**: ``investment_fix_cost`` of components without own
+  project data (e.g. ``HeatingNetwork``) is annualised with the project data
+  of the energy system instead of linearly without interest.
+  [:code:`postprocessing/kpIs.py`]
+
 0.0.0 (2025-08-22)
 ------------------
 

@@ -563,13 +563,16 @@ def _annualized_fix_investment(node, es, capacity, investment_fix_cost):
     lifetime        ``economic_period`` of the project, or 20 if none is
                     available
     age_installed   0
-    project data    linear annualisation ``investment_fix_cost /
+    project data    the project data of the energy system or of any other
+                    component (buses such as ``HeatingNetwork`` carry no
+                    project data of their own); only if there is none at
+                    all: linear annualisation ``investment_fix_cost /
                     lifetime`` without tax and discounting
     """
     project = (
         getattr(node, "project_data", None)
         or getattr(node, "_project_data", None)
-        or getattr(es, "project_data", None)
+        or _project_data(es)
     )
     lifetime = getattr(node, "lifetime", None)
     if lifetime is None:
@@ -809,6 +812,17 @@ def yearly_project_costs(results, es):
             ],
         ),
     )
+
+
+def _project_data(es):
+    """Project data of the energy system, else of the first component with one."""
+    candidates = [getattr(es, "project_data", None)]
+    candidates.extend(
+        getattr(node, "project_data", None)
+        or getattr(node, "_project_data", None)
+        for node in es.nodes
+    )
+    return next((c for c in candidates if c is not None), None)
 
 
 def _economic_period(es):
