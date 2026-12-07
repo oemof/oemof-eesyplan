@@ -1400,7 +1400,8 @@ def plot_timeseries(results, es, threshold=0.01, unit="kWh"):
                         _format_number(y, 1) for y in series.clip(lower=0)
                     ],
                     mode="lines",
-                    stackgroup=f"{bus_label}-outputs",
+                    # not stacked: a stacked line shows the cumulative sum,
+                    # and zero flows hide the colour of the line below
                     name=f"to {end}",
                     line={"color": color, "width": 2},
                     fill="none",

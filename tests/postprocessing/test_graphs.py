@@ -1009,6 +1009,18 @@ def test_plot_timeseries_dropdown_and_traces():
     )
 
 
+def test_plot_timeseries_output_lines_show_own_values():
+    _, _, flows, es = _timeseries_system()
+
+    fig = graphs.plot_timeseries({"flow": flows}, es)
+
+    out = next(t for t in fig.data if t.name == "to load")
+    # each outgoing line carries its own values and is not stacked
+    assert list(out.y) == [1.0, 1.0, 1.0]
+    assert out.stackgroup is None
+    assert out.line.color is not None
+
+
 def test_plot_timeseries_threshold_omits_small_flows():
     _, _, flows, es = _timeseries_system()
 

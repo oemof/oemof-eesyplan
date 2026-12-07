@@ -69,6 +69,14 @@ Changed
 * **Thermal Storage**: Loss parameters have been reorganised and tailored to
   thermal storage. [:code:`components/storages/thermal_storage.py`]
 
+Fixed
+-----
+
+* **Bus flow graph**: Outgoing flows in ``plot_timeseries`` are no longer
+  stacked. Stacked lines showed cumulative sums, and zero flows hid the
+  colour of the line below, so colours did not match legend and tooltip.
+  [:code:`postprocessing/graphs.py`]
+
 0.0.0 (2025-08-22)
 ------------------
 
