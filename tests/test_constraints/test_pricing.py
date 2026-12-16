@@ -70,18 +70,18 @@ def test_flow_price_with_two_internal_pathes():
         == 300
     )
     vc = results["variable_costs"].sum()
-    limited_flow = [
+    limited_flow = next(
         i
         for i in vc.index
         if i[0].label == "bus_in" and "flh" in str(i[1].label)
-    ][0]
-    unlimited_flow = [
+    )
+    unlimited_flow = next(
         i
         for i in vc.index
         if i[0].label == "bus_in" and "flh" not in str(i[1].label)
-    ][0]
-    vc[limited_flow] == -40
-    vc[unlimited_flow] == -10
+    )
+    assert vc[limited_flow] == -40
+    assert vc[unlimited_flow] == -10
 
 
 def test_regression_wrong_out_bus():
@@ -98,15 +98,15 @@ def test_regression_wrong_out_bus():
         virtual_flow_capacity=30,
     )
     es.add(fp)
+    sn = list(fp.subnodes)
     results = optimise(es)
-    sn = [s for s in fp.subnodes]
     assert len(sn) == 1
     flows = results["flow"].sum()
     assert flows[bus_in, sn[0]] == 150
     assert flows[sn[0], bus_out] == 150
     assert (
         results["variable_costs"].sum()[
-            [i for i in flows.index if i[0].label == "bus_in"][0]
+            next(i for i in flows.index if i[0].label == "bus_in")
         ]
         == -15
     )
