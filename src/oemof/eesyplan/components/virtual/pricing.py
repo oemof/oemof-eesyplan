@@ -119,7 +119,7 @@ class FlowPricing(Node):
             bus_base = internal_bus
 
         else:
-            bus_base = bus_in
+            bus_base = bus_out
 
         self.subnode(
             Converter,
