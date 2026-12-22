@@ -201,10 +201,10 @@ def test_format_kpis_uses_one_decimal_and_space_separator():
 def test_eesyplan_kpis_item_access_creates_namespace(store_class):
     results = store_class()
 
-    kpis = kpis._eesyplan_kpis(results)
+    my_kpis = kpis._eesyplan_kpis(results)
 
-    assert kpis == {}
-    assert results.store[kpis.EESYPLAN_KEY] is kpis
+    assert my_kpis == {}
+    assert results.store[kpis.EESYPLAN_KEY] is my_kpis
 
 
 def test_eesyplan_kpis_item_access_keeps_existing_namespace():
@@ -217,12 +217,12 @@ def test_eesyplan_kpis_item_access_keeps_existing_namespace():
 def test_eesyplan_kpis_attribute_fallback():
     results = SimpleNamespace()
 
-    kpis = kpis._eesyplan_kpis(results)
+    my_kpis = kpis._eesyplan_kpis(results)
     kpis._store_result(results, "lcoe", 2.0)
 
-    assert getattr(results, kpis.EESYPLAN_KEY) is kpis
-    assert kpis._eesyplan_kpis(results) is kpis
-    assert kpis == {"lcoe": 2.0}
+    assert getattr(results, kpis.EESYPLAN_KEY) is my_kpis
+    assert kpis._eesyplan_kpis(results) is my_kpis
+    assert my_kpis == {"lcoe": 2.0}
 
 
 # ---------------------------------------------------------------------------
@@ -1043,12 +1043,12 @@ def test_calculate_all_kpis():
         results, DummyES([bus, demand, source, owner]), project_duration=10
     )
 
-    kpis = results["eesyplan"]
-    assert kpis["total_cost"] == 50.0
-    assert kpis["lcoe"] == 0.5
-    assert kpis["renewable_share"] == 1.0
-    assert "yearly_project_costs" in kpis
-    assert "project_cost_table" in kpis
+    my_kpis = results["eesyplan"]
+    assert my_kpis["total_cost"] == 50.0
+    assert my_kpis["lcoe"] == 0.5
+    assert my_kpis["renewable_share"] == 1.0
+    assert "yearly_project_costs" in my_kpis
+    assert "project_cost_table" in my_kpis
 
 
 # ---------------------------------------------------------------------------

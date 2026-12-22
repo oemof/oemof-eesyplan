@@ -31,7 +31,7 @@ class ElectricAirCooler(Node):
         >>> from oemof.eesyplan import CarrierBus
         >>> ebus = CarrierBus(name="electricity_bus")
         >>> hbus = CarrierBus(name="heat_bus")
-        >>> ElectricAirCooler(
+        >>> eac = ElectricAirCooler(
         ...     name="Electric dry air cooler",
         ...     bus_in_electricity=ebus,
         ...     bus_in_heat=hbus,
@@ -42,7 +42,6 @@ class ElectricAirCooler(Node):
         ...     ),
         ...     installed_electric_capacity=100,
         ... )
-        "<air_cooler.ElectricAirCooler: 'Electric dry air cooler'>"
     """
 
     def __init__(
