@@ -1,4 +1,4 @@
-from pytest import raises
+import pytest
 
 from oemof.eesyplan import CarrierBus
 from oemof.eesyplan import EnergySystem
@@ -88,5 +88,5 @@ def test_air_cooler_invest_infeasible():
         maximum_electric_capacity=23,
     )
 
-    with raises(RuntimeError, match="infeasible"):
+    with pytest.raises(RuntimeError, match="infeasible"):
         optimise(es)

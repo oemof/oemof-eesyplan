@@ -36,8 +36,8 @@ from oemof.eesyplan.datapackage.energy_system import (
 from oemof.eesyplan.datapackage.energy_system import (
     get_component_type_mapping_from_dp,
 )
-from oemof.eesyplan.postprocessing.kpIs import _eesyplan_kpis
-from oemof.eesyplan.postprocessing.kpIs import calculate_all_kpis
+from oemof.eesyplan.postprocessing.kpis import _eesyplan_kpis
+from oemof.eesyplan.postprocessing.kpis import calculate_all_kpis
 from oemof.tools.logger import define_logging
 
 

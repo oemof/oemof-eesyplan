@@ -241,6 +241,11 @@
     project lasts longer than its remaining lifetime, the replacement costs
     of the asset will be taken into account, in :unit:.
 
+.. |installed_electric_capacity| replace:: Already installed electric
+    capacity of component. If the project lasts longer than its remaining
+    lifetime, the replacement costs of the asset will be taken into account.
+    [kW] (non-negative real number)
+
 .. |integer| replace:: Choose whether the investment decision variable of
     the asset should be restricted to integer values. [-] (acceptable
     values are either True or False).
@@ -274,6 +279,10 @@
     10 kW is already installed. The optimisation would then only be allowed
     to add 40 kW of PV at most, in :unit: (acceptable values are either a
     positive real number or None).
+
+.. |maximum_electric_capacity| replace:: Maximum electric capacity of the
+    component that may be installed at the project site [kW] (acceptable values
+    are either a positive real number or None).
 
 .. |maximum_feedin_capacity| replace:: Maximum capacity of the connection
     that may be used for feeding electricity into the grid. [kW]
@@ -316,6 +325,9 @@
 .. |positive_gradient_limit| replace:: Maximum allowed increase of the flow
     between two consecutive timesteps as a factor of the nominal capacity
     [-] (acceptable values are either a non-negative real number or None).
+
+.. |power_demand_per_heat_unit| replace:: Electric power demand of a cooler per
+    unit of heat input [kW_el/kW_th] (non-negative real number).
 
 .. |pressure_loss_factor_hex| replace:: TEXT MISSING
 
@@ -421,6 +433,10 @@
     operation-dependent costs of a thermal power plant [€/kWh] (acceptable
     values are either a non-negative real number or a series of
     non-negative real numbers).
+
+.. |variable_costs_heat| replace:: Costs per unit of heat taken by the
+    component [€/kWh] (acceptable values are either a non-negative real number
+    or a series of non-negative real numbers).
 
 .. |virtual_flow_capacity| replace:: TEXT MISSING
 

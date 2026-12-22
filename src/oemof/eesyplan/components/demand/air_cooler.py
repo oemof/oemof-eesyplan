@@ -1,4 +1,6 @@
 from numpy.typing import ArrayLike
+
+from oemof.eesyplan import Project
 from oemof.network import Node
 from oemof.solph import Bus
 from oemof.solph import Flow
@@ -26,7 +28,7 @@ class ElectricAirCooler(Node):
         lifetime: (optional) -- |lifetime|
 
     Examples:
-        >>> from oemof.eesyplan import CarrierBus, Project
+        >>> from oemof.eesyplan import CarrierBus
         >>> ebus = CarrierBus(name="electricity_bus")
         >>> hbus = CarrierBus(name="heat_bus")
         >>> ElectricAirCooler(
@@ -89,5 +91,7 @@ class ElectricAirCooler(Node):
                 bus_in_heat: Flow(variable_costs=variable_costs_heat),
             },
             outputs={self.internal_bus: Flow()},
-            conversion_factors={bus_in_electricity: power_demand_per_heat_unit},
+            conversion_factors={
+                bus_in_electricity: power_demand_per_heat_unit
+            },
         )

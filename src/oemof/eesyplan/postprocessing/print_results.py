@@ -2,17 +2,17 @@ import math
 
 import pandas as pd
 
-from oemof.eesyplan.postprocessing.kpIs import EESYPLAN_KEY
-from oemof.eesyplan.postprocessing.kpIs import _solver_value
-from oemof.eesyplan.postprocessing.kpIs import clean_label
-from oemof.eesyplan.postprocessing.kpIs import edge_label
-from oemof.eesyplan.postprocessing.kpIs import get_objective
+from oemof.eesyplan.postprocessing.kpis import EESYPLAN_KEY
+from oemof.eesyplan.postprocessing.kpis import _solver_value
+from oemof.eesyplan.postprocessing.kpis import clean_label
+from oemof.eesyplan.postprocessing.kpis import edge_label
+from oemof.eesyplan.postprocessing.kpis import get_objective
 
 
 def print_results(results):
     """Print every available result and KPI of the results object.
 
-    Run :func:`oemof.eesyplan.postprocessing.kpIs.calculate_all_kpis` first
+    Run :func:`oemof.eesyplan.postprocessing.kpis.calculate_all_kpis` first
     to fill the KPI namespace ``results["eesyplan"]``.
     """
     _print_result_structure(results)

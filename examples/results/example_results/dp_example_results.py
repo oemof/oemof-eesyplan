@@ -12,10 +12,10 @@ from oemof.eesyplan.datapackage.energy_system import (
 )
 from oemof.eesyplan.postprocessing import balance
 from oemof.eesyplan.postprocessing import graphs
-from oemof.eesyplan.postprocessing.kpIs import calculate_all_kpis
-from oemof.eesyplan.postprocessing.kpIs import demand_labels
-from oemof.eesyplan.postprocessing.kpIs import normalize_imported_results
-from oemof.eesyplan.postprocessing.kpIs import result_keys
+from oemof.eesyplan.postprocessing.kpis import calculate_all_kpis
+from oemof.eesyplan.postprocessing.kpis import demand_labels
+from oemof.eesyplan.postprocessing.kpis import normalize_imported_results
+from oemof.eesyplan.postprocessing.kpis import result_keys
 from oemof.eesyplan.postprocessing.print_results import print_results
 from oemof.tools.debugging import ExperimentalFeatureWarning
 from oemof.tools.logger import define_logging
