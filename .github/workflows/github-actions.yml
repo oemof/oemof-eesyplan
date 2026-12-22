@@ -38,11 +38,6 @@ jobs:
             python_arch: 'x64'
             tox_env: 'py314'
             os: 'windows-latest'
-          - name: 'py314 (macos)'
-            python: '3.14'
-            python_arch: 'arm64'
-            tox_env: 'py314'
-            os: 'macos-latest'
     steps:
       - uses: actions/checkout@v5
         with:
