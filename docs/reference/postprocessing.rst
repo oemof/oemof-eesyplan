@@ -33,9 +33,9 @@ Key Performance Indicators
 Calculation of economic and energetic key figures: LCOE, renewable share,
 project and component costs.
 
-.. dropdown:: KPIs (LCOE, Costs & Shares)
+.. dropdown:: kpis (LCOE, Costs & Shares)
 
-    .. automodule:: oemof.eesyplan.postprocessing.KPIs
+    .. automodule:: oemof.eesyplan.postprocessing.kpis
         :members:
         :undoc-members:
         :show-inheritance:

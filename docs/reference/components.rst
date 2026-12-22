@@ -129,6 +129,13 @@ Demand
 
 Demand-side components for electricity, heat, fuel and hydrogen requirements.
 
+.. dropdown:: Electric Air Cooler
+
+    .. automodule:: oemof.eesyplan.components.demand.air_cooler
+        :members:
+        :undoc-members:
+        :show-inheritance:
+
 .. dropdown:: Demand (Base Class)
 
     .. automodule:: oemof.eesyplan.components.demand.demand

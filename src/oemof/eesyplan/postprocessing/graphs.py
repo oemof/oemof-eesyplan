@@ -9,13 +9,13 @@ from plotly.colors import qualitative
 from oemof.eesyplan.components.buses.carrier import CarrierBus
 from oemof.eesyplan.components.compensation.shortage import Shortage
 from oemof.eesyplan.datapackage.energy_system import EnergySystem
-from oemof.eesyplan.postprocessing.kpIs import _column_parts
-from oemof.eesyplan.postprocessing.kpIs import _eesyplan_kpis
-from oemof.eesyplan.postprocessing.kpIs import _owner_map
-from oemof.eesyplan.postprocessing.kpIs import _owner_of_parts
-from oemof.eesyplan.postprocessing.kpIs import _renewable_fraction
-from oemof.eesyplan.postprocessing.kpIs import clean_label
-from oemof.eesyplan.postprocessing.kpIs import yearly_project_costs
+from oemof.eesyplan.postprocessing.kpis import _column_parts
+from oemof.eesyplan.postprocessing.kpis import _eesyplan_kpis
+from oemof.eesyplan.postprocessing.kpis import _owner_map
+from oemof.eesyplan.postprocessing.kpis import _owner_of_parts
+from oemof.eesyplan.postprocessing.kpis import _renewable_fraction
+from oemof.eesyplan.postprocessing.kpis import clean_label
+from oemof.eesyplan.postprocessing.kpis import yearly_project_costs
 from oemof.solph.components import Source
 
 # TODO this could be automatically generated
@@ -1051,7 +1051,7 @@ def plot_annual_costs(
     """Plot the yearly project costs per component as a stacked bar chart.
 
     The cost table is created with
-    :func:`oemof.eesyplan.postprocessing.kpIs.yearly_project_costs`.  Each
+    :func:`oemof.eesyplan.postprocessing.kpis.yearly_project_costs`.  Each
     component is one column, stacked by the three cost types.  Negative
     costs are drawn downwards from zero.  The cost types are told apart
     by their fill pattern: the annualized investment cost is solid, the
@@ -1217,7 +1217,7 @@ def compare_annual_costs(
 
     ``datasets`` maps the name of a scenario to its ``(results, es)``
     pair.  The costs of every scenario are calculated with
-    :func:`oemof.eesyplan.postprocessing.kpIs.yearly_project_costs` and
+    :func:`oemof.eesyplan.postprocessing.kpis.yearly_project_costs` and
     plotted like in :func:`plot_annual_costs`: one bar per component,
     stacked by the three cost types.
 
